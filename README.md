@@ -15,7 +15,7 @@ starts around the encoded measured Pareto samples and minimizes both properties.
 | `nsga_core.py` | NSGA-II search, feasibility checks, and optimization metrics |
 | `data_utils.py` | Data loading, paths, random seeds, and output directory handling |
 | `pareto_utils.py` | Composition constraints, rounding, and hypervolume calculations |
-| `training_data.xlsx` | Merged training dataset |
+| `training_data.xlsx` | Training dataset |
 | `requirements.txt` | Python dependencies |
 
 All six Python files and the workbook must remain in the same directory.
@@ -36,16 +36,7 @@ The scripts use CPU execution. The checkpoint loader uses PyTorch's
 ## Training Data
 
 The input workbook is `training_data.xlsx`, with a worksheet named
-`training_data`. It contains 251 samples merged in this order:
-
-| Source | Included Samples | Selection |
-| --- | ---: | --- |
-| `DSC-DATA-0613_less9.xlsx` | 194 | From 202 rows, retain `5 < hysteresis < 100` and `enthalpy < -3` |
-| `data_lit_less9_TNCV.xlsx` | 30 | Retain all rows |
-| `data_exp_TiNiCuHfCo.xlsx` | 27 | Retain all rows |
-
-The merged workbook preserves the source values and row order. No deduplication,
-imputation, or unit conversion was applied when merging.
+`training_data`. It contains 251 samples.
 
 Inputs:
 
@@ -61,13 +52,7 @@ hysteresis, enthalpy
 
 Element compositions are stored as percentages and divided by 100 before model
 input. Process parameters and targets are standardized separately using
-`StandardScaler`. The `source_file` and `source_excel_row` columns provide
-provenance and are excluded from model inputs.
-
-Both entry points read the merged worksheet directly without further filtering
-or concatenation. The original `data_lit_less9_TNCH.xlsx` and
-`better_sample_less.xlsx` files are excluded because they were not included in
-the original training concatenation.
+`StandardScaler`.
 
 ## Training
 
@@ -81,7 +66,7 @@ Default settings:
 
 | Parameter | Value |
 | --- | --- |
-| Epochs | 3000 |
+| Epochs | 1500 |
 | Batch size | 32 |
 | Learning rate | 0.001 |
 | Random seed | 1 |
@@ -98,7 +83,6 @@ total = reconstruction + 0.1 * MMD
 ```
 
 After the first 500 epochs, training adds `1.5 * property_MSE`.
-Contrastive loss is not used.
 
 Outputs are saved to `outputs/models/`:
 
@@ -151,19 +135,8 @@ Default search settings:
 | Effective crossover rate | 0.9 |
 | Initial Pareto fronts used as centers | 1 |
 
-The effective crossover rate is the optimizer constructor's default of 0.9.
-The legacy `NSGA_CROSSOVER_RATE = 0.8` constant is not passed to the constructor.
-
-The decoder constrains the Ti+Hf+Zr total fraction to 0.45-0.55 during training
-and 0.49-0.51 during optimization, preserving the original workflow.
-Element and property bounds are defined in `nsga_core.py`.
-Search feasibility checks use unrounded values. Final filtering applies
-composition and property rounding, composition-sum checks, and a heat-treatment
-temperature limit of `Atemp < 1773`.
-
 Generated compositions are rounded to 0.1 percentage points and predicted
-properties to one decimal place. Measured initial properties remain unchanged.
-The accepted rounded composition total is 99.9%-100.1%.
+properties to one decimal place.
 Hypervolume improvement is calculated against the measured initial labels,
 using the fixed reference point `(100.0, 5.0)` for both minimization objectives.
 
@@ -185,16 +158,3 @@ Optimization checks the workbook fingerprint when the model configuration is
 available. Use the same workbook that was used for training; changing workbook
 formatting also changes its file fingerprint.
 
-## Verification
-
-The extracted workflow was compared with the original implementation:
-
-- All 3263 numeric input and target values and their row order matched exactly.
-- A three-epoch training comparison with a one-epoch warmup produced identical
-  model weights and total losses across the loss-schedule transition.
-- Using the original epoch-1400 checkpoint, searches over all 14 measured Pareto
-  centers with a population of four and two generations produced identical
-  centers, final populations, objectives, and filtered results.
-
-These checks cover short runs. A complete default 3000-epoch training run was
-not performed as part of the extraction checks.

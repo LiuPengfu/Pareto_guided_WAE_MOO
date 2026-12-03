@@ -99,7 +99,7 @@ def compute_mmd(z, prior_samples):
     mmd = z_kernel.mean() + prior_kernel.mean() - 2 * cross_kernel.mean()
     return mmd
 
-def mixed_loss(output, target, softmax_dim=DIM_ELEM, label_smoothing=0.001):
+def mixed_loss(output, target, softmax_dim=DIM_ELEM):
     """Return binary cross-entropy for elements and MSE for process parameters."""
     elem_target = target[:, :softmax_dim]
     proc_target = target[:, softmax_dim:]

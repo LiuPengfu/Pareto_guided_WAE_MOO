@@ -110,7 +110,7 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", default=str(DATA_PATH))
     parser.add_argument("--output-dir", default=str(MODEL_DIR))
-    parser.add_argument("--epochs", type=int, default=3000)
+    parser.add_argument("--epochs", type=int, default=1500)
     parser.add_argument("--warmup-epochs", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--lr", type=float, default=1e-3)

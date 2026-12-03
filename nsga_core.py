@@ -24,7 +24,6 @@ PERFORMANCE_BOUNDS = {'hysteresis_min': 3.0, 'enthalpy_min': -55.0, 'enthalpy_ma
 GENERATIONS = 10
 POPULATION_SIZE = 30
 NSGA_MUTATION_RATE = 0.1
-NSGA_CROSSOVER_RATE = 0.8
 NSGA_LATENT_RANGE = 0.1
 NSGA_TOURNAMENT_SIZE = 2
 element_cols = ['Ti', 'Ni', 'Cu', 'Hf', 'Co', 'Zr', 'Pd', 'V']
