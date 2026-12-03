@@ -9,7 +9,7 @@ starts around the encoded measured Pareto samples and minimizes both properties.
 
 | File | Purpose |
 | --- | --- |
-| `WAE_training.py` | Train the WAE and save checkpoints, scalers, and loss history |
+| `wae_training.py` | Train the WAE and save checkpoints, scalers, and loss history |
 | `NSGLatent.py` | Run individual latent-space NSGA-II searches around Pareto centers |
 | `wae_model.py` | Encoder, hierarchical decoder, property predictor, and loss functions |
 | `nsga_core.py` | NSGA-II search, feasibility checks, and optimization metrics |
@@ -59,7 +59,7 @@ input. Process parameters and targets are standardized separately using
 Run from the repository directory:
 
 ```bash
-python WAE_training.py
+python wae_training.py
 ```
 
 Default settings:
