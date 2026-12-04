@@ -3,7 +3,8 @@
 Multi-objective alloy design using a hierarchical Wasserstein autoencoder
 (WAE) and latent-space NSGA-II optimization. The model learns alloy compositions,
 processing conditions, and two properties: hysteresis and enthalpy. Optimization
-starts around the encoded measured Pareto samples and minimizes both properties.
+starts around the encoded measured Pareto samples, minimizing hysteresis and
+maximizing positive enthalpy magnitude.
 
 ## Repository Contents
 
@@ -37,6 +38,7 @@ The scripts use CPU execution. The checkpoint loader uses PyTorch's
 
 The input workbook is `training_data.xlsx`, with a worksheet named
 `training_data`. It contains 251 samples.
+Enthalpy is stored as a positive magnitude.
 
 Inputs:
 
@@ -138,7 +140,8 @@ Default search settings:
 Generated compositions are rounded to 0.1 percentage points and predicted
 properties to one decimal place.
 Hypervolume improvement is calculated against the measured initial labels,
-using the fixed reference point `(100.0, 5.0)` for both minimization objectives.
+using the fixed reference point `(100.0, 0.0)` in physical coordinates
+(hysteresis minimized, enthalpy maximized).
 
 Results are saved to `outputs/optimization/`:
 
@@ -157,4 +160,6 @@ Results are saved to `outputs/optimization/`:
 Optimization checks the workbook fingerprint when the model configuration is
 available. Use the same workbook that was used for training; changing workbook
 formatting also changes its file fingerprint.
+Models and property scalers trained with negative enthalpy labels must be
+retrained with the positive-enthalpy workbook before optimization.
 

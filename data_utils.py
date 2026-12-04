@@ -25,6 +25,8 @@ def load_training_data(path=DATA_PATH):
         raise ValueError(f"Missing training columns: {missing}")
     if len(data) < 2 or not np.isfinite(data[required].to_numpy(dtype=float)).all():
         raise ValueError("Training data must contain at least two finite numeric rows.")
+    if (data["enthalpy"] <= 0).any():
+        raise ValueError("Enthalpy must contain positive magnitudes. Convert negative labels before training.")
     return data
 
 

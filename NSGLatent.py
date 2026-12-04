@@ -16,10 +16,14 @@ from data_utils import (
     INPUT_COLUMNS, TARGET_COLUMNS, load_training_data, set_seed, create_output_dir,
 )
 from wae_model import WVAE
+from pareto_utils import HV_REFERENCE
 
 
 def load_bundle(model_dir, checkpoint):
     root = Path(model_dir).resolve()
+    scaler_y = joblib.load(root / "scaler_y_hierarchical.pkl")
+    if scaler_y.mean_[1] <= 0:
+        raise ValueError("This model uses negative enthalpy labels. Retrain with positive enthalpy data.")
     model = WVAE(input_dim=11, hidden_dim=400, latent_dim=4,
                  tihfzr_range=core.TIHFZR_RANGE)
     model.load_state_dict(torch.load(
@@ -27,7 +31,7 @@ def load_bundle(model_dir, checkpoint):
     ))
     model.eval()
     return (
-        model, joblib.load(root / "scaler_y_hierarchical.pkl"),
+        model, scaler_y,
         joblib.load(root / "scaler_process_hierarchical.pkl"),
     )
 
@@ -111,6 +115,8 @@ def optimize(args):
         "decoder_range": list(core.TIHFZR_RANGE),
         "element_bounds_percent": core.ELEMENT_BOUNDS_PERCENT,
         "performance_bounds": core.PERFORMANCE_BOUNDS,
+        "objective_directions": {"hysteresis": "minimize", "enthalpy": "maximize"},
+        "hv_reference": list(HV_REFERENCE),
     }
     (output / "optimization_config.json").write_text(
         json.dumps(run_config, indent=2), encoding="utf-8"

@@ -53,6 +53,7 @@ def train(args):
         "data_sha256": hashlib.sha256(Path(args.data).read_bytes()).hexdigest(),
         "samples": len(data), "input_columns": INPUT_COLUMNS,
         "target_columns": TARGET_COLUMNS, "decoder_range": [0.45, 0.55],
+        "enthalpy_representation": "positive_magnitude",
         "loss": "1.2*BCE + 5*process_MSE + 0.1*MMD; add 1.5*property_MSE after warmup",
         "epoch_index": "zero-based; epoch_1400 means 1401 completed epochs",
     }

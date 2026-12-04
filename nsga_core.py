@@ -4,7 +4,7 @@ import pandas as pd
 import torch
 from pareto_utils import (
     composition_sum_feasible, hvi_values,
-    round_predictions, round_compositions,
+    round_predictions, round_compositions, dominates,
 )
 TI_IDX, HF_IDX, ZR_IDX = 0, 3, 5
 
@@ -20,7 +20,7 @@ ZR_RANGE = (0.0, 0.1)
 Z_CONSTRAINT = 'none'
 Z_MAX = 3.0
 ELEMENT_BOUNDS_PERCENT = {'Ti': (15.0, 55.0), 'Ni': (15.0, 55.0), 'Cu': (0.0, 25.0), 'Hf': (0.0, 25.0), 'Co': (0.0, 5.0), 'Zr': (0.0, 10.0), 'Pd': (0.0, 30.0), 'V': (0.0, 5.0)}
-PERFORMANCE_BOUNDS = {'hysteresis_min': 3.0, 'enthalpy_min': -55.0, 'enthalpy_max': 0.0}
+PERFORMANCE_BOUNDS = {'hysteresis_min': 3.0, 'enthalpy_min': 0.0, 'enthalpy_max': 55.0}
 GENERATIONS = 10
 POPULATION_SIZE = 30
 NSGA_MUTATION_RATE = 0.1
@@ -46,7 +46,7 @@ def encode_data_to_latent(model, data, scaler_process):
 
 def fast_nondominated_sort(objectives):
     """
-    Fast non-dominated sorting algorithm
+    Non-dominated sorting: minimize hysteresis and maximize enthalpy.
     Returns a list of fronts, where each front is a list of indices
     """
     n = len(objectives)
@@ -56,7 +56,7 @@ def fast_nondominated_sort(objectives):
     for i in range(n):
         for j in range(n):
             if i != j:
-                if objectives[i, 0] <= objectives[j, 0] and objectives[i, 1] <= objectives[j, 1] and (objectives[i, 0] < objectives[j, 0] or objectives[i, 1] < objectives[j, 1]):
+                if dominates(objectives[i], objectives[j]):
                     dominated_count[j] += 1
                     dominated_solutions[i].append(j)
     current_front = []
@@ -151,7 +151,7 @@ class NSGAII:
     def _is_feasible_z(self, z_vec):
         """
         Full feasibility on latent vector: element bounds, process bounds, and performance bounds.
-        Performance constraints: hysteresis > 0, -60 < enthalpy < 0.
+        Performance constraints are defined in PERFORMANCE_BOUNDS.
         """
         self.model.eval()
         with torch.no_grad():
@@ -253,7 +253,7 @@ class NSGAII:
             best_obj = tournament_objectives[0]
             for (i, idx) in enumerate(tournament_indices[1:], 1):
                 obj = tournament_objectives[i]
-                if obj[0] <= best_obj[0] and obj[1] <= best_obj[1] and (obj[0] < best_obj[0] or obj[1] < best_obj[1]):
+                if dominates(obj, best_obj):
                     best_idx = idx
                     best_obj = obj
             selected_indices.append(best_idx)
@@ -467,7 +467,7 @@ def run_individual_nsga_optimizations(model, scaler_y, scaler_process, pareto_ce
         center_array = center.reshape(1, -1)
         (final_population, final_objectives, history) = nsga_optimizer.optimize(center_array)
         best_hysteresis_idx = np.argmin(final_objectives[:, 0])
-        best_enthalpy_idx = np.argmin(final_objectives[:, 1])
+        best_enthalpy_idx = np.argmax(final_objectives[:, 1])
         best_solution = {'center_index': i, 'best_hysteresis': {'value': final_objectives[best_hysteresis_idx, 0], 'enthalpy': final_objectives[best_hysteresis_idx, 1], 'latent_vector': final_population[best_hysteresis_idx]}, 'best_enthalpy': {'value': final_objectives[best_enthalpy_idx, 1], 'hysteresis': final_objectives[best_enthalpy_idx, 0], 'latent_vector': final_population[best_enthalpy_idx]}}
         all_results['centers'].append(center)
         all_results['final_populations'].append(final_population)
@@ -552,12 +552,6 @@ def aggregate_optimized_results(all_results):
     all_populations = np.vstack(final_pops).astype(np.float32)
     all_objectives = np.vstack(final_objs).astype(np.float32)
     return (all_populations, all_objectives)
-
-def dominates(a, b):
-    """
-    Check if objective vector a dominates b (minimization for both objectives)
-    """
-    return (a[0] <= b[0] and a[1] <= b[1]) and (a[0] < b[0] or a[1] < b[1])
 
 def filter_feasible_results(model, scaler_process, scaler_y, z_population, objectives):
     """
